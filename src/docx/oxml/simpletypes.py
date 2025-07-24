@@ -274,6 +274,23 @@ class ST_DrawingElementId(XsdUnsignedInt):
     pass
 
 
+class ST_ColorAlpha(BaseStringType):
+    @classmethod
+    def convert_from_xml(cls, str_value: str) -> float:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return XsdInt.convert_from_xml(str_value) / 100000
+
+    @classmethod
+    def convert_to_xml(cls, value: float) -> str:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return str(int(value * 100000))
+
+    @classmethod
+    def validate(cls, value: Any) -> None:
+        if not isinstance(value, float) and not isinstance(value, int):
+            raise ValueError(f"alpha value must be float, got {type(value)} {value}")
+        if value < 0 or value > 1:
+            raise ValueError(f"alpha value must be in range [0, 1], got {value}")
+
+
 class ST_HexColor(BaseStringType):
     @classmethod
     def convert_from_xml(  # pyright: ignore[reportIncompatibleMethodOverride]

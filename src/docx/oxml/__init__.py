@@ -10,19 +10,49 @@ from __future__ import annotations
 from docx.oxml.drawing import CT_Drawing
 from docx.oxml.parser import OxmlElement, parse_xml, register_element_cls
 from docx.oxml.shape import (
+    CT_Alpha,
     CT_Anchor,
     CT_Blip,
     CT_BlipFillProperties,
+    CT_GeomGuideList,
     CT_GraphicalObject,
     CT_GraphicalObjectData,
     CT_Inline,
+    CT_Ln,
+    CT_NoAutoFit,
+    CT_NoFill,
+    CT_NormAutoFit,
     CT_NonVisualDrawingProps,
     CT_Picture,
     CT_PictureNonVisual,
     CT_Point2D,
     CT_PositiveSize2D,
+    CT_PresetGeometry2D,
+    CT_RelativeRect,
+    CT_SRGBColor,
+    CT_SchemeColor,
     CT_ShapeProperties,
+    CT_SolidFill,
+    CT_SpAutoFit,
     CT_Transform2D,
+    # Anchor elements
+    CT_SimPos,
+    CT_PositionH,
+    CT_PositionV,
+    CT_PositionOffset,
+    CT_Extent,
+    CT_EffectExtent,
+    CT_WrapNone,
+    CT_DocPr,
+    CT_CNvGraphicFramePr,
+)
+from docx.oxml.textbox import (
+    CT_BodyPr,
+    CT_CNvSpPr,
+    CT_TxbxContent,
+    CT_Wsp,
+    CT_WpsShapeProperties,
+    CT_WpsTxbx,
 )
 from docx.oxml.shared import CT_DecimalNumber, CT_OnOff, CT_String
 from docx.oxml.text.hyperlink import CT_Hyperlink
@@ -44,11 +74,23 @@ __all__ = ["OxmlElement", "parse_xml"]
 # ---------------------------------------------------------------------------
 # DrawingML-related elements
 
+register_element_cls("a:alpha", CT_Alpha)
+register_element_cls("a:solidFill", CT_SolidFill)
+register_element_cls("a:ln", CT_Ln)
+register_element_cls("a:avLst", CT_GeomGuideList)
+register_element_cls("a:fillRect", CT_RelativeRect)
+register_element_cls("a:schemeClr", CT_SchemeColor)
+register_element_cls("a:prstGeom", CT_PresetGeometry2D)
+register_element_cls("a:noFill", CT_NoFill)
+register_element_cls("a:noAutofit", CT_NoAutoFit)
+register_element_cls("a:normAutoFit", CT_NormAutoFit)
+register_element_cls("a:spAutoFit", CT_SpAutoFit)
 register_element_cls("a:blip", CT_Blip)
 register_element_cls("a:ext", CT_PositiveSize2D)
 register_element_cls("a:graphic", CT_GraphicalObject)
 register_element_cls("a:graphicData", CT_GraphicalObjectData)
 register_element_cls("a:off", CT_Point2D)
+register_element_cls("a:srgbClr", CT_SRGBColor)
 register_element_cls("a:xfrm", CT_Transform2D)
 register_element_cls("pic:blipFill", CT_BlipFillProperties)
 register_element_cls("pic:cNvPr", CT_NonVisualDrawingProps)
@@ -60,6 +102,31 @@ register_element_cls("wp:anchor", CT_Anchor)
 register_element_cls("wp:docPr", CT_NonVisualDrawingProps)
 register_element_cls("wp:extent", CT_PositiveSize2D)
 register_element_cls("wp:inline", CT_Inline)
+
+# ---------------------------------------------------------------------------
+# DrawingML textbox elements
+
+register_element_cls("wps:bodyPr", CT_BodyPr)
+register_element_cls("wps:cNvSpPr", CT_CNvSpPr)
+register_element_cls("wps:spPr", CT_WpsShapeProperties)
+register_element_cls("wps:txbx", CT_WpsTxbx)
+register_element_cls("wps:wsp", CT_Wsp)
+register_element_cls("w:txbxContent", CT_TxbxContent)
+
+# ---------------------------------------------------------------------------
+# Anchor-related elements
+
+register_element_cls("wp:simplePos", CT_SimPos)
+register_element_cls("wp:positionH", CT_PositionH)
+register_element_cls("wp:positionV", CT_PositionV)
+register_element_cls("wp:posOffset", CT_PositionOffset)
+register_element_cls("wp:extent", CT_Extent)
+register_element_cls("wp:effectExtent", CT_EffectExtent)
+register_element_cls("wp:wrapNone", CT_WrapNone)
+register_element_cls("wp:docPr", CT_DocPr)
+register_element_cls("wp:cNvGraphicFramePr", CT_CNvGraphicFramePr)
+register_element_cls("a:graphicData", CT_GraphicalObjectData)
+register_element_cls("a:graphic", CT_GraphicalObject)
 
 # ---------------------------------------------------------------------------
 # hyperlink-related elements

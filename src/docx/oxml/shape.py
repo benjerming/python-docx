@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Callable, cast
 
 from docx.oxml.ns import nsdecls
 from docx.oxml.parser import parse_xml
 from docx.oxml.simpletypes import (
+    ST_ColorAlpha,
     ST_Coordinate,
     ST_DrawingElementId,
+    ST_HexColor,
     ST_PositiveCoordinate,
     ST_RelationshipId,
     XsdString,
@@ -16,18 +18,238 @@ from docx.oxml.simpletypes import (
 )
 from docx.oxml.xmlchemy import (
     BaseOxmlElement,
+    Choice,
     OneAndOnlyOne,
     OptionalAttribute,
     RequiredAttribute,
     ZeroOrOne,
+    ZeroOrOneChoice,
 )
+from docx.shared import RGBColor
 
 if TYPE_CHECKING:
+    from docx.oxml.textbox import CT_Wsp
     from docx.shared import Length
 
 
 class CT_Anchor(BaseOxmlElement):
-    """`<wp:anchor>` element, container for a "floating" shape."""
+    """``<wp:anchor>`` element, container for a "floating" shape."""
+
+    # Attributes
+    distT: int = RequiredAttribute("distT", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    distB: int = RequiredAttribute("distB", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    distL: int = RequiredAttribute("distL", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    distR: int = RequiredAttribute("distR", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    simplePos: str = RequiredAttribute("simplePos", XsdString)  # pyright: ignore[reportAssignmentType]
+    relativeHeight: int = RequiredAttribute("relativeHeight", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    behindDoc: str = RequiredAttribute("behindDoc", XsdString)  # pyright: ignore[reportAssignmentType]
+    locked: str = RequiredAttribute("locked", XsdString)  # pyright: ignore[reportAssignmentType]
+    layoutInCell: str = RequiredAttribute("layoutInCell", XsdString)  # pyright: ignore[reportAssignmentType]
+    allowOverlap: str = RequiredAttribute("allowOverlap", XsdString)  # pyright: ignore[reportAssignmentType]
+
+    # Child elements
+    simPos: CT_SimPos = OneAndOnlyOne("wp:simplePos")  # pyright: ignore[reportAssignmentType]
+    positionH: CT_PositionH = OneAndOnlyOne("wp:positionH")  # pyright: ignore[reportAssignmentType]
+    positionV: CT_PositionV = OneAndOnlyOne("wp:positionV")  # pyright: ignore[reportAssignmentType]
+    extent: CT_Extent = OneAndOnlyOne("wp:extent")  # pyright: ignore[reportAssignmentType]
+    effectExtent: CT_EffectExtent = OneAndOnlyOne("wp:effectExtent")  # pyright: ignore[reportAssignmentType]
+    wrapChoice = ZeroOrOneChoice(
+        (
+            Choice("wp:wrapNone"),
+            Choice("wp:wrapSquare"),
+            Choice("wp:wrapTight"),
+            Choice("wp:wrapThrough"),
+        )
+    )
+    docPr: CT_DocPr | None = ZeroOrOne("wp:docPr")  # pyright: ignore[reportAssignmentType]
+    cNvGraphicFramePr: CT_CNvGraphicFramePr | None = ZeroOrOne("wp:cNvGraphicFramePr")  # pyright: ignore[reportAssignmentType]
+    graphic: CT_GraphicalObject = OneAndOnlyOne("a:graphic")  # pyright: ignore[reportAssignmentType]
+
+    @classmethod
+    def new(cls, pos_x: Length, pos_y: Length, cx: Length, cy: Length) -> CT_Anchor:
+        """Create a new anchor element."""
+        anchor = cast(CT_Anchor, parse_xml(cls._anchor_xml()))
+
+        # Set attributes
+        anchor.distT = 0
+        anchor.distB = 0
+        anchor.distL = 0
+        anchor.distR = 0
+        anchor.simplePos = "0"
+        anchor.relativeHeight = 0
+        anchor.behindDoc = "0"
+        anchor.locked = "0"
+        anchor.layoutInCell = "1"
+        anchor.allowOverlap = "1"
+
+        # Set positions
+        anchor.simPos.x = 0
+        anchor.simPos.y = 0
+        anchor.positionH.relativeFrom = "page"
+        anchor.positionH.posOffset.text = str(pos_x)
+        anchor.positionV.relativeFrom = "page"
+        anchor.positionV.posOffset.text = str(pos_y)
+
+        # Set size
+        anchor.extent.cx = cx
+        anchor.extent.cy = cy
+
+        # Set effect extent
+        anchor.effectExtent.l = 0
+        anchor.effectExtent.t = 0
+        anchor.effectExtent.r = 0
+        anchor.effectExtent.b = 0
+
+        return anchor
+
+    @classmethod
+    def _anchor_xml(cls):
+        return (
+            "<wp:anchor %s>\n"
+            '  <wp:simplePos x="0" y="0"/>\n'
+            '  <wp:positionH relativeFrom="page">\n'
+            "    <wp:posOffset>0</wp:posOffset>\n"
+            "  </wp:positionH>\n"
+            '  <wp:positionV relativeFrom="page">\n'
+            "    <wp:posOffset>0</wp:posOffset>\n"
+            "  </wp:positionV>\n"
+            '  <wp:extent cx="0" cy="0"/>\n'
+            '  <wp:effectExtent l="0" t="0" r="0" b="0"/>\n'
+            "  <wp:wrapNone/>\n"
+            # '  <wp:docPr id="" name=""/>\n'
+            # "  <wp:cNvGraphicFramePr/>\n"
+            "  <a:graphic>\n"
+            '    <a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"/>\n'
+            "  </a:graphic>\n"
+            "</wp:anchor>" % nsdecls("wp", "a", "wps", "w")
+        )
+
+
+class CT_SimPos(BaseOxmlElement):
+    """``<wp:simplePos>`` element, simple position."""
+
+    x: int = RequiredAttribute("x", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    y: int = RequiredAttribute("y", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_PositionH(BaseOxmlElement):
+    """``<wp:positionH>`` element, horizontal position."""
+
+    relativeFrom: str = RequiredAttribute("relativeFrom", XsdString)  # pyright: ignore[reportAssignmentType]
+    posOffset: CT_PositionOffset = OneAndOnlyOne("wp:posOffset")  # pyright: ignore[reportAssignmentType]
+
+
+class CT_PositionV(BaseOxmlElement):
+    """``<wp:positionV>`` element, vertical position."""
+
+    relativeFrom: str = RequiredAttribute("relativeFrom", XsdString)  # pyright: ignore[reportAssignmentType]
+    posOffset: CT_PositionOffset = OneAndOnlyOne("wp:posOffset")  # pyright: ignore[reportAssignmentType]
+
+
+class CT_PositionOffset(BaseOxmlElement):
+    """``<wp:posOffset>`` element, position offset value."""
+
+    def __str__(self):
+        return self.text or ""
+
+
+class CT_Extent(BaseOxmlElement):
+    """``<wp:extent>`` element, extent of drawing object."""
+
+    cx: int = RequiredAttribute("cx", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    cy: int = RequiredAttribute("cy", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_EffectExtent(BaseOxmlElement):
+    """``<wp:effectExtent>`` element, effect extent."""
+
+    l: int = RequiredAttribute("l", ST_Coordinate)  # pyright: ignore[reportAssignmentType]  # noqa: E741
+    t: int = RequiredAttribute("t", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    r: int = RequiredAttribute("r", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    b: int = RequiredAttribute("b", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_WrapNone(BaseOxmlElement):
+    """``<wp:wrapNone>`` element, no text wrapping."""
+
+
+class CT_WrapSquare(BaseOxmlElement):
+    """``<wp:wrapSquare>`` element, square text wrapping."""
+
+
+class CT_WrapTight(BaseOxmlElement):
+    """``<wp:wrapTight>`` element, tight text wrapping."""
+
+
+class CT_WrapThrough(BaseOxmlElement):
+    """``<wp:wrapThrough>`` element, through text wrapping."""
+
+
+class CT_DocPr(BaseOxmlElement):
+    """``<wp:docPr>`` element, document properties."""
+
+    id: int = RequiredAttribute("id", ST_DrawingElementId)  # pyright: ignore[reportAssignmentType]
+    name: str = RequiredAttribute("name", XsdString)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_CNvGraphicFramePr(BaseOxmlElement):
+    """``<wp:cNvGraphicFramePr>`` element, non-visual graphic frame properties."""
+
+
+class CT_GeomGuideList(BaseOxmlElement):
+    """``<a:avLst>`` element, contains adjustment values for preset geometry."""
+
+
+class CT_Ln(BaseOxmlElement):
+    """``<a:ln>`` element, line properties."""
+
+    w: int | None = OptionalAttribute("w", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    noFill: CT_NoFill = ZeroOrOne("a:noFill")  # pyright: ignore[reportAssignmentType]
+
+
+class CT_NoAutoFit(BaseOxmlElement):
+    """``<a:noAutofit>`` element, specifies no autofit for text."""
+
+
+class CT_NoFill(BaseOxmlElement):
+    """``<a:noFill>`` element, no fill."""
+
+
+class CT_NormAutoFit(BaseOxmlElement):
+    """``<a:normAutofit>`` element, specifies normal autofit for text."""
+
+
+class CT_SchemeColor(BaseOxmlElement):
+    """``<a:schemeClr>`` element, scheme color reference."""
+
+    val: str | None = OptionalAttribute("val", XsdString)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_Alpha(BaseOxmlElement):
+    """``<a:alpha>`` element, alpha value."""
+
+    val: float = RequiredAttribute("val", ST_ColorAlpha)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_SRGBColor(BaseOxmlElement):
+    """``<a:srgbClr>`` element, sRGB color reference."""
+
+    get_or_add_alpha: Callable[[], CT_Alpha]
+    _remove_alpha: Callable[[], None]
+
+    val: RGBColor = RequiredAttribute("val", ST_HexColor)  # pyright: ignore[reportAssignmentType]
+    alpha: CT_Alpha | None = ZeroOrOne("a:alpha")  # pyright: ignore[reportAssignmentType]
+
+
+class CT_SolidFill(BaseOxmlElement):
+    """``<a:solidFill>`` element, solid color fill."""
+
+    get_or_add_srgbClr: Callable[[], CT_SRGBColor]
+    srgbClr: CT_SRGBColor | None = ZeroOrOne("a:srgbClr")  # pyright: ignore[reportAssignmentType]
+
+
+class CT_SpAutoFit(BaseOxmlElement):
+    """``<a:autoFit>`` element, specifies auto fit for text."""
 
 
 class CT_Blip(BaseOxmlElement):
@@ -61,15 +283,21 @@ class CT_GraphicalObject(BaseOxmlElement):
 class CT_GraphicalObjectData(BaseOxmlElement):
     """``<a:graphicData>`` element, container for the XML of a DrawingML object."""
 
-    pic: CT_Picture = ZeroOrOne("pic:pic")  # pyright: ignore[reportAssignmentType]
+    _insert_pic: Callable[[CT_Picture], None]
+    _insert_wsp: Callable[[CT_Wsp], None]
+
+    wsp: CT_Wsp | None = ZeroOrOne("wps:wsp")  # pyright: ignore[reportAssignmentType]
+    pic: CT_Picture | None = ZeroOrOne("pic:pic")  # pyright: ignore[reportAssignmentType]
     uri: str = RequiredAttribute("uri", XsdToken)  # pyright: ignore[reportAssignmentType]
 
 
 class CT_Inline(BaseOxmlElement):
     """`<wp:inline>` element, container for an inline shape."""
 
+    get_or_add_docPr: Callable[[], CT_NonVisualDrawingProps]
+
     extent: CT_PositiveSize2D = OneAndOnlyOne("wp:extent")  # pyright: ignore[reportAssignmentType]
-    docPr: CT_NonVisualDrawingProps = OneAndOnlyOne(  # pyright: ignore[reportAssignmentType]
+    docPr: CT_NonVisualDrawingProps | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "wp:docPr"
     )
     graphic: CT_GraphicalObject = OneAndOnlyOne(  # pyright: ignore[reportAssignmentType]
@@ -77,21 +305,23 @@ class CT_Inline(BaseOxmlElement):
     )
 
     @classmethod
-    def new(cls, cx: Length, cy: Length, shape_id: int, pic: CT_Picture) -> CT_Inline:
+    def new(cls, cx: Length, cy: Length, shape_id: int | None, pic: CT_Picture) -> CT_Inline:
         """Return a new ``<wp:inline>`` element populated with the values passed as
         parameters."""
         inline = cast(CT_Inline, parse_xml(cls._inline_xml()))
         inline.extent.cx = cx
         inline.extent.cy = cy
-        inline.docPr.id = shape_id
-        inline.docPr.name = "Picture %d" % shape_id
+        if shape_id is not None:
+            doc_pr = inline.get_or_add_docPr()
+            doc_pr.id = shape_id
+            doc_pr.name = "Picture %d" % shape_id
         inline.graphic.graphicData.uri = "http://schemas.openxmlformats.org/drawingml/2006/picture"
-        inline.graphic.graphicData._insert_pic(pic)
+        inline.graphic.graphicData._insert_pic(pic)  # pyright: ignore[reportPrivateUsage]
         return inline
 
     @classmethod
     def new_pic_inline(
-        cls, shape_id: int, rId: str, filename: str, cx: Length, cy: Length
+        cls, shape_id: int | None, rId: str, filename: str, cx: Length, cy: Length
     ) -> CT_Inline:
         """Create `wp:inline` element containing a `pic:pic` element.
 
@@ -107,7 +337,7 @@ class CT_Inline(BaseOxmlElement):
         return (
             "<wp:inline %s>\n"
             '  <wp:extent cx="914400" cy="914400"/>\n'
-            '  <wp:docPr id="666" name="unnamed"/>\n'
+            # '  <wp:docPr id="666" name="unnamed"/>\n'
             "  <wp:cNvGraphicFramePr>\n"
             '    <a:graphicFrameLocks noChangeAspect="1"/>\n'
             "  </wp:cNvGraphicFramePr>\n"
@@ -124,8 +354,8 @@ class CT_NonVisualDrawingProps(BaseOxmlElement):
     Specifies the id and name of a DrawingML drawing.
     """
 
-    id = RequiredAttribute("id", ST_DrawingElementId)
-    name = RequiredAttribute("name", XsdString)
+    id: int = RequiredAttribute("id", ST_DrawingElementId)  # pyright: ignore[reportAssignmentType]
+    name: str = RequiredAttribute("name", XsdString)  # pyright: ignore[reportAssignmentType]
 
 
 class CT_NonVisualPictureProperties(BaseOxmlElement):
@@ -144,11 +374,13 @@ class CT_Picture(BaseOxmlElement):
     spPr: CT_ShapeProperties = OneAndOnlyOne("pic:spPr")  # pyright: ignore[reportAssignmentType]
 
     @classmethod
-    def new(cls, pic_id: int, filename: str, rId: str, cx: Length, cy: Length) -> CT_Picture:
+    def new(cls, pic_id: int | None, filename: str, rId: str, cx: Length, cy: Length) -> CT_Picture:
         """A new minimum viable `<pic:pic>` (picture) element."""
-        pic = parse_xml(cls._pic_xml())
-        pic.nvPicPr.cNvPr.id = pic_id
-        pic.nvPicPr.cNvPr.name = filename
+        pic = cast(CT_Picture, parse_xml(cls._pic_xml()))
+        if pic_id is not None:
+            cnv_pr = pic.nvPicPr.get_or_add_cNvPr()
+            cnv_pr.id = pic_id
+            cnv_pr.name = filename
         pic.blipFill.blip.embed = rId
         pic.spPr.cx = cx
         pic.spPr.cy = cy
@@ -159,7 +391,7 @@ class CT_Picture(BaseOxmlElement):
         return (
             "<pic:pic %s>\n"
             "  <pic:nvPicPr>\n"
-            '    <pic:cNvPr id="666" name="unnamed"/>\n'
+            # '    <pic:cNvPr id="666" name="unnamed"/>\n'
             "    <pic:cNvPicPr/>\n"
             "  </pic:nvPicPr>\n"
             "  <pic:blipFill>\n"
@@ -182,7 +414,8 @@ class CT_Picture(BaseOxmlElement):
 class CT_PictureNonVisual(BaseOxmlElement):
     """``<pic:nvPicPr>`` element, non-visual picture properties."""
 
-    cNvPr = OneAndOnlyOne("pic:cNvPr")
+    get_or_add_cNvPr: Callable[[], CT_NonVisualDrawingProps]
+    cNvPr: CT_NonVisualDrawingProps | None = ZeroOrOne("pic:cNvPr")  # pyright: ignore[reportAssignmentType]
 
 
 class CT_Point2D(BaseOxmlElement):
@@ -191,8 +424,8 @@ class CT_Point2D(BaseOxmlElement):
     Specifies an x, y coordinate (point).
     """
 
-    x = RequiredAttribute("x", ST_Coordinate)
-    y = RequiredAttribute("y", ST_Coordinate)
+    x: int = RequiredAttribute("x", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
+    y: int = RequiredAttribute("y", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
 
 
 class CT_PositiveSize2D(BaseOxmlElement):
@@ -222,7 +455,9 @@ class CT_RelativeRect(BaseOxmlElement):
 class CT_ShapeProperties(BaseOxmlElement):
     """``<pic:spPr>`` element, specifies size and shape of picture container."""
 
-    xfrm = ZeroOrOne(
+    get_or_add_xfrm: Callable[[], CT_Transform2D]
+
+    xfrm: CT_Transform2D | None = ZeroOrOne(
         "a:xfrm",
         successors=(
             "a:custGeom",
@@ -234,10 +469,10 @@ class CT_ShapeProperties(BaseOxmlElement):
             "a:sp3d",
             "a:extLst",
         ),
-    )
+    )  # pyright: ignore[reportAssignmentType]
 
     @property
-    def cx(self):
+    def cx(self) -> Length | None:
         """Shape width as an instance of Emu, or None if not present."""
         xfrm = self.xfrm
         if xfrm is None:
@@ -245,12 +480,12 @@ class CT_ShapeProperties(BaseOxmlElement):
         return xfrm.cx
 
     @cx.setter
-    def cx(self, value):
+    def cx(self, value: Length):
         xfrm = self.get_or_add_xfrm()
         xfrm.cx = value
 
     @property
-    def cy(self):
+    def cy(self) -> Length | None:
         """Shape height as an instance of Emu, or None if not present."""
         xfrm = self.xfrm
         if xfrm is None:
@@ -258,7 +493,7 @@ class CT_ShapeProperties(BaseOxmlElement):
         return xfrm.cy
 
     @cy.setter
-    def cy(self, value):
+    def cy(self, value: Length):
         xfrm = self.get_or_add_xfrm()
         xfrm.cy = value
 
@@ -271,29 +506,33 @@ class CT_StretchInfoProperties(BaseOxmlElement):
 class CT_Transform2D(BaseOxmlElement):
     """``<a:xfrm>`` element, specifies size and shape of picture container."""
 
-    off = ZeroOrOne("a:off", successors=("a:ext",))
-    ext = ZeroOrOne("a:ext", successors=())
+    # Type declarations for methods added by metaclass
+    get_or_add_ext: Callable[[], CT_PositiveSize2D]
+    get_or_add_off: Callable[[], CT_Point2D]
+
+    off: CT_Point2D | None = ZeroOrOne("a:off", successors=("a:ext",))  # pyright: ignore[reportAssignmentType]
+    ext: CT_PositiveSize2D | None = ZeroOrOne("a:ext", successors=())  # pyright: ignore[reportAssignmentType]
 
     @property
-    def cx(self):
+    def cx(self) -> Length | None:
         ext = self.ext
         if ext is None:
             return None
         return ext.cx
 
     @cx.setter
-    def cx(self, value):
+    def cx(self, value: Length):
         ext = self.get_or_add_ext()
         ext.cx = value
 
     @property
-    def cy(self):
+    def cy(self) -> Length | None:
         ext = self.ext
         if ext is None:
             return None
         return ext.cy
 
     @cy.setter
-    def cy(self, value):
+    def cy(self, value: Length):
         ext = self.get_or_add_ext()
         ext.cy = value

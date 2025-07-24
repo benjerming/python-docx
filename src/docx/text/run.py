@@ -8,12 +8,15 @@ from docx.drawing import Drawing
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_BREAK
 from docx.oxml.drawing import CT_Drawing
+from docx.oxml.shape import CT_Anchor
 from docx.oxml.text.pagebreak import CT_LastRenderedPageBreak
+from docx.oxml.textbox import CT_Wsp
 from docx.shape import InlineShape
 from docx.shared import StoryChild
 from docx.styles.style import CharacterStyle
 from docx.text.font import Font
 from docx.text.pagebreak import RenderedPageBreak
+from docx.textbox import Textbox
 
 if TYPE_CHECKING:
     import docx.types as t
@@ -94,6 +97,38 @@ class Run(StoryChild):
         """
         t = self._r.add_t(text)
         return _Text(t)
+
+    def add_textbox(
+        self,
+        left: Length,
+        top: Length,
+        width: Length,
+        height: Length,
+    ):
+        """创建现代DrawingML格式的文本框。
+
+        Args:
+            left: 水平位置偏移（EMU单位）
+            top: 垂直位置偏移（EMU单位）
+            width: 宽度（EMU单位）
+            height: 高度（EMU单位）
+            text: 文本内容
+
+        Returns:
+            w:drawing元素，已添加到run中
+        """
+
+        wsp = CT_Wsp.new(left, top, width, height)
+        anchor = self._new_textbox_anchor(left, top, width, height, wsp)
+        self._r.add_drawing(anchor)
+        return Textbox(wsp, self)
+
+    def _new_textbox_anchor(
+        self, left: Length, top: Length, width: Length, height: Length, wsp: CT_Wsp
+    ) -> CT_Anchor:
+        anchor = CT_Anchor.new(left, top, width, height)
+        anchor.graphic.graphicData._insert_wsp(wsp)  # pyright: ignore[reportPrivateUsage]
+        return anchor
 
     @property
     def bold(self) -> bool | None:

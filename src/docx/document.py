@@ -80,7 +80,7 @@ class Document(ElementProxy):
         last_run = runs[-1]
 
         # -- Note that comments can only appear in the document part --
-        comment = self.comments.add_comment(text=text, author=author, initials=initials)
+        comment = self.comments.add_comment(text=text or "", author=author, initials=initials)
 
         # -- let the first run orchestrate placement of the comment range start and end --
         first_run.mark_comment_range(last_run, comment.comment_id)
