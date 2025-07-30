@@ -45,6 +45,10 @@ from docx.oxml.shape import (
     CT_WrapNone,
     CT_DocPr,
     CT_CNvGraphicFramePr,
+    CT_Pict,
+    CT_VShape,
+    CT_VStroke,
+    CT_VFill,
 )
 from docx.oxml.textbox import (
     CT_BodyPr,
@@ -102,6 +106,10 @@ register_element_cls("wp:anchor", CT_Anchor)
 register_element_cls("wp:docPr", CT_NonVisualDrawingProps)
 register_element_cls("wp:extent", CT_PositiveSize2D)
 register_element_cls("wp:inline", CT_Inline)
+register_element_cls("v:pict", CT_Pict)
+register_element_cls("v:shape", CT_VShape)
+register_element_cls("v:stroke", CT_VStroke)
+register_element_cls("v:fill", CT_VFill)
 
 # ---------------------------------------------------------------------------
 # DrawingML textbox elements

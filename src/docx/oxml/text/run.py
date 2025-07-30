@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Callable, Iterator, List, cast
 from docx.oxml.drawing import CT_Drawing
 from docx.oxml.ns import qn
 from docx.oxml.parser import OxmlElement
+from docx.oxml.shape import CT_Pict, CT_VShape
 from docx.oxml.simpletypes import ST_BrClear, ST_BrType
 from docx.oxml.text.font import CT_RPr
 from docx.oxml.xmlchemy import BaseOxmlElement, OptionalAttribute, ZeroOrMore, ZeroOrOne
@@ -29,6 +30,7 @@ class CT_R(BaseOxmlElement):
     get_or_add_rPr: Callable[[], CT_RPr]
     _add_drawing: Callable[[], CT_Drawing]
     _add_t: Callable[..., CT_Text]
+    _add_pict: Callable[[], CT_Pict]
 
     rPr: CT_RPr | None = ZeroOrOne("w:rPr")  # pyright: ignore[reportAssignmentType]
     br = ZeroOrMore("w:br")
@@ -36,6 +38,7 @@ class CT_R(BaseOxmlElement):
     drawing = ZeroOrMore("w:drawing")
     t = ZeroOrMore("w:t")
     tab = ZeroOrMore("w:tab")
+    pict = ZeroOrMore("w:pict")
 
     def add_t(self, text: str) -> CT_Text:
         """Return a newly added `<w:t>` element containing `text`."""
@@ -52,6 +55,11 @@ class CT_R(BaseOxmlElement):
         drawing = self._add_drawing()
         drawing.append(inline_or_anchor)
         return drawing
+
+    def add_shape(self, shape: CT_VShape) -> CT_Pict:
+        pict = self._add_pict()
+        pict.append(shape)
+        return pict
 
     def clear_content(self) -> None:
         """Remove all child elements except a `w:rPr` element if present."""

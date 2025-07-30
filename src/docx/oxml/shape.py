@@ -13,6 +13,8 @@ from docx.oxml.simpletypes import (
     ST_HexColor,
     ST_PositiveCoordinate,
     ST_RelationshipId,
+    ST_SignHexColor,
+    XsdInt,
     XsdString,
     XsdToken,
 )
@@ -25,7 +27,7 @@ from docx.oxml.xmlchemy import (
     ZeroOrOne,
     ZeroOrOneChoice,
 )
-from docx.shared import RGBColor
+from docx.shared import Pt, RGBColor
 
 if TYPE_CHECKING:
     from docx.oxml.textbox import CT_Wsp
@@ -536,3 +538,175 @@ class CT_Transform2D(BaseOxmlElement):
     def cy(self, value: Length):
         ext = self.get_or_add_ext()
         ext.cy = value
+
+
+# <w:pict>
+#     <v:shape style="position:absolute;\
+#                     left:0pt;\
+#                     margin-left:50pt;\
+#                     margin-top:30pt;\
+#                     height:50pt;\
+#                     width:300pt;\
+#                     z-index:251659264;\
+#                     mso-width-relative:page;\
+#                     mso-height-relative:page;"
+#               filled="f"
+#               stroked="t"
+#               coordsize="5000,10"
+#               path="m0,0l5000,0e">
+#         <v:stroke weight="1pt" color="#FF0000" miterlimit="10" joinstyle="miter"/>
+#     </v:shape>
+# </w:pict>
+
+
+class CT_Pict(BaseOxmlElement):
+    """``<w:pict>`` element, container for a vml shape."""
+
+
+class CT_VShape(BaseOxmlElement):
+    """``<v:shape>`` element, a vml shape."""
+
+    style: str = RequiredAttribute("style", XsdString)  # pyright: ignore[reportAssignmentType]
+    filled: str = RequiredAttribute("filled", XsdString)  # pyright: ignore[reportAssignmentType]
+    stroked: str = RequiredAttribute("stroked", XsdString)  # pyright: ignore[reportAssignmentType]
+    coordsize: str = RequiredAttribute("coordsize", XsdString)  # pyright: ignore[reportAssignmentType]
+    path: str = RequiredAttribute("path", XsdString)  # pyright: ignore[reportAssignmentType]
+    stroke: CT_VStroke | None = ZeroOrOne("v:stroke")  # pyright: ignore[reportAssignmentType]
+    fill: CT_VFill | None = ZeroOrOne("v:fill")  # pyright: ignore[reportAssignmentType]
+
+    get_or_add_stroke: Callable[[], CT_VStroke]
+    get_or_add_fill: Callable[[], CT_VFill]
+
+    @classmethod
+    def new(cls) -> CT_VShape:
+        shape = cast(CT_VShape, parse_xml(cls._vshape_xml()))
+        return shape
+
+    @classmethod
+    def new_stroke(
+        cls,
+        start: tuple[Length, Length],
+        end: tuple[Length, Length],
+        w: Length,
+        color: RGBColor,
+        opacity: float | None = None,
+    ) -> CT_VShape:
+        shape = cls.new()
+        shape.stroked = "t"
+        shape._update_stroke_attrs(start, end, w)
+        stroke = shape.get_or_add_stroke()
+        stroke.weight = f"{w.pt:.2f}pt"
+        stroke.color = color
+        if opacity is not None:
+            stroke.opacity = f"{opacity:.2f}"
+        stroke.miterlimit = 10
+        stroke.joinstyle = "miter"
+        return shape
+
+    @classmethod
+    def new_fill(
+        cls,
+        rect: tuple[Length, Length, Length, Length],
+        color: RGBColor,
+        opacity: float | None = None,
+    ) -> CT_VShape:
+        shape = cls.new()
+        shape.filled = "t"
+        shape._update_fill_attrs(rect)
+        fill = shape.get_or_add_fill()
+        fill.color = color
+        if opacity is not None:
+            fill.opacity = f"{opacity:.2f}"
+        return shape
+
+    @classmethod
+    def _vshape_xml(cls):
+        return (
+            """<v:shape %s style="" filled="f" stroked="f" coordsize="" path="">\n"""
+            "</v:shape>" % nsdecls("v")
+        )
+
+    def _make_style(self, left: Length, top: Length, width: Length, height: Length):
+        return (
+            f"""position:absolute;"""
+            f"""left:0pt;"""
+            f"""margin-left:{left.pt:.2f}pt;"""
+            f"""margin-top:{top.pt:.2f}pt;"""
+            f"""width:{width.pt:.2f}pt;"""
+            f"""height:{height.pt:.2f}pt;"""
+            """mso-width-relative:page;"""
+            """mso-height-relative:page;"""
+        )
+
+    def _update_fill_attrs(self, rect: tuple[Length, Length, Length, Length]):
+        x0, y0, x1, y1 = rect
+        w, h = x1.pt - x0.pt, y1.pt - y0.pt
+        self.style = self._make_style(x0, y0, Pt(w), Pt(h))
+
+        # 坐标系放大100倍(保留小数点后2位精度)
+        w = int(w * 100)
+        h = int(h * 100)
+
+        self.coordsize = f"{w},{h}"
+        self.path = f"m0,0l{w},0l{w},{h}l0,{h}l0,0e"
+
+        print('update_fill_attrs:')
+        print(f'  style: {self.style}')
+        print(f'  coordsize: {self.coordsize}')
+        print(f'  path: {self.path}')
+
+    def _update_stroke_attrs(
+        self, start: tuple[Length, Length], end: tuple[Length, Length], linewidth: Length
+    ):
+        min_x = min(start[0], end[0])
+        max_x = max(start[0], end[0])
+        min_y = min(start[1], end[1])
+        max_y = max(start[1], end[1])
+
+        w = max_x.pt - min_x.pt
+        h = max_y.pt - min_y.pt
+
+        # expand linewidth to get the bbox
+        if w < h:  # vertical
+            w += linewidth.pt
+        else:  # horizontal
+            h += linewidth.pt
+
+        x0 = start[0].pt - min_x.pt
+        y0 = start[1].pt - min_y.pt
+        x1 = end[0].pt - min_x.pt
+        y1 = end[1].pt - min_y.pt
+        self.style = self._make_style(min_x, min_y, Pt(w), Pt(h))
+
+        # 坐标系放大100倍(保留小数点后2位精度)
+        w = int(w * 100)
+        h = int(h * 100)
+        x0 = int(x0 * 100)
+        y0 = int(y0 * 100)
+        x1 = int(x1 * 100)
+        y1 = int(y1 * 100)
+
+        self.coordsize = f"{w},{h}"
+        self.path = f"m{x0},{y0}l{x1},{y1}e"
+
+        print('update_stroke_attrs:')
+        print(f'  style: {self.style}')
+        print(f'  coordsize: {self.coordsize}')
+        print(f'  path: {self.path}')
+
+
+class CT_VFill(BaseOxmlElement):
+    """``<v:fill>`` element, a vml fill."""
+
+    color: RGBColor | None = OptionalAttribute("color", ST_SignHexColor)  # pyright: ignore[reportAssignmentType]
+    opacity: str | None = OptionalAttribute("opacity", XsdString)  # pyright: ignore[reportAssignmentType]
+
+
+class CT_VStroke(BaseOxmlElement):
+    """``<v:stroke>`` element, a vml stroke."""
+
+    weight: str | None = OptionalAttribute("weight", XsdString)  # pyright: ignore[reportAssignmentType]
+    color: RGBColor | None = OptionalAttribute("color", ST_SignHexColor)  # pyright: ignore[reportAssignmentType]
+    opacity: str | None = OptionalAttribute("opacity", XsdString)  # pyright: ignore[reportAssignmentType]
+    miterlimit: int | None = OptionalAttribute("miterlimit", XsdInt)  # pyright: ignore[reportAssignmentType]
+    joinstyle: str | None = OptionalAttribute("joinstyle", XsdString)  # pyright: ignore[reportAssignmentType]

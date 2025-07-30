@@ -8,11 +8,11 @@ from docx.drawing import Drawing
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_BREAK
 from docx.oxml.drawing import CT_Drawing
-from docx.oxml.shape import CT_Anchor
+from docx.oxml.shape import CT_Anchor, CT_Pict, CT_VShape
 from docx.oxml.text.pagebreak import CT_LastRenderedPageBreak
 from docx.oxml.textbox import CT_Wsp
 from docx.shape import InlineShape
-from docx.shared import StoryChild
+from docx.shared import RGBColor, StoryChild
 from docx.styles.style import CharacterStyle
 from docx.text.font import Font
 from docx.text.pagebreak import RenderedPageBreak
@@ -82,6 +82,28 @@ class Run(StoryChild):
         inline = self.part.new_pic_inline(image_path_or_stream, width, height)
         self._r.add_drawing(inline)
         return InlineShape(inline)
+
+    def add_stroke_shape(
+        self,
+        start: tuple[Length, Length],
+        end: tuple[Length, Length],
+        linewidth: Length,
+        color: RGBColor,
+        opacity: float | None = None,
+    ) -> CT_Pict:
+        shape = CT_VShape.new_stroke(start, end, linewidth, color, opacity)
+        pict = self._r.add_shape(shape)
+        return pict
+
+    def add_fill_shape(
+        self,
+        rect: tuple[Length, Length, Length, Length],
+        color: RGBColor,
+        opacity: float | None = None,
+    ) -> CT_Pict:
+        shape = CT_VShape.new_fill(rect, color, opacity)
+        pict = self._r.add_shape(shape)
+        return pict
 
     def add_tab(self) -> None:
         """Add a ``<w:tab/>`` element at the end of the run, which Word interprets as a

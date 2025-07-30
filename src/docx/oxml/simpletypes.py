@@ -316,6 +316,29 @@ class ST_HexColor(BaseStringType):
                 "rgb color value must be RGBColor object, got %s %s" % (type(value), value)
             )
 
+class ST_SignHexColor(BaseStringType):
+    @classmethod
+    def convert_from_xml(  # pyright: ignore[reportIncompatibleMethodOverride]
+        cls, str_value: str
+    ) -> RGBColor | str:
+        return RGBColor.from_string(str_value[1:])
+
+    @classmethod
+    def convert_to_xml(  # pyright: ignore[reportIncompatibleMethodOverride]
+        cls, value: RGBColor
+    ) -> str:
+        """Keep alpha hex numerals all uppercase just for consistency."""
+        # expecting 3-tuple of ints in range 0-255
+        return "#%02X%02X%02X" % value
+
+    @classmethod
+    def validate(cls, value: Any) -> None:
+        # must be an RGBColor object ---
+        if not isinstance(value, RGBColor):
+            raise ValueError(
+                "rgb color value must be RGBColor object, got %s %s" % (type(value), value)
+            )
+
 
 class ST_HexColorAuto(XsdStringEnumeration):
     """Value for `w:color/[@val="auto"] attribute setting."""

@@ -71,6 +71,50 @@ def main():
     textbox3.alpha = 0.1
     print(f"设置文本框填充颜色为{textbox3.fill}，透明度为{textbox3.alpha}")
 
+
+    # 矩形上边框
+    paragraph.add_run().add_stroke_shape(
+        start=(Pt(100), Pt(610)),
+        end = (Pt(400), Pt(610)),
+        linewidth=Pt(1),
+        color=RGBColor(255, 0, 0),
+        opacity=0.8,
+    )
+
+    # 矩形左边框
+    paragraph.add_run().add_stroke_shape(
+        start=(Pt(100), Pt(610)),
+        end = (Pt(100), Pt(640)),
+        linewidth=Pt(1),
+        color=RGBColor(0, 255, 0),
+        opacity=0.8,
+    )
+
+    # 矩形下边框
+    paragraph.add_run().add_stroke_shape(
+        start=(Pt(100), Pt(640)),
+        end = (Pt(400), Pt(640)),
+        linewidth=Pt(1),
+        color=RGBColor(0, 0, 255),
+        opacity=0.8,
+    )
+
+    # 矩形右边框
+    paragraph.add_run().add_stroke_shape(
+        start=(Pt(400), Pt(610)),
+        end = (Pt(400), Pt(640)),
+        linewidth=Pt(1),
+        color=RGBColor(0, 0, 0),
+        opacity=0.8,
+    )
+
+    # 矩形填充
+    paragraph.add_run().add_fill_shape(
+        rect=(Pt(100), Pt(610), Pt(400), Pt(640)),
+        color=RGBColor(128, 128, 128),
+        opacity=0.5,
+    )
+
     filepaths = [
         Path("C:/Users/atlas/Desktop/watchdoc/examples/textbox_example.docx"),
         Path("textbox_example.docx"),
