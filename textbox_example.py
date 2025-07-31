@@ -115,6 +115,8 @@ def main():
         opacity=0.5,
     )
 
+    paragraph.add_hyperlink(text="百度", url="https://www.baidu.com", underline=True)
+
     filepaths = [
         Path("C:/Users/atlas/Desktop/watchdoc/examples/textbox_example.docx"),
         Path("textbox_example.docx"),

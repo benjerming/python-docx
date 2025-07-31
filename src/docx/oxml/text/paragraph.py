@@ -22,6 +22,7 @@ class CT_P(BaseOxmlElement):
     """`<w:p>` element, containing the properties and text for a paragraph."""
 
     add_r: Callable[[], CT_R]
+    add_hyperlink: Callable[[], CT_Hyperlink]
     get_or_add_pPr: Callable[[], CT_PPr]
     hyperlink_lst: List[CT_Hyperlink]
     r_lst: List[CT_R]

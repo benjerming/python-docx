@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Iterator, List, cast
 
 from docx.enum.style import WD_STYLE_TYPE
+from docx.enum.text import WD_UNDERLINE
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml.text.run import CT_R
 from docx.shared import StoryChild
 from docx.styles.style import ParagraphStyle
@@ -42,6 +44,27 @@ class Paragraph(StoryChild):
         if style:
             run.style = style
         return run
+
+    def add_hyperlink(
+        self,
+        url: str | None = None,
+        text: str | None = None,
+        style: str | CharacterStyle | None = None,
+        underline: bool = False,
+    ):
+        hyperlink = self._p.add_hyperlink()
+        if text:
+            r = hyperlink.add_r()
+            run = Run(r, self)
+            if underline:
+                r.get_or_add_rPr().get_or_add_u().val = WD_UNDERLINE.SINGLE
+            run.text = text
+            if style:
+                run.style = style
+        if url:
+            r_id = self.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+            hyperlink.rId = r_id
+        return Hyperlink(hyperlink, self)
 
     @property
     def alignment(self) -> WD_PARAGRAPH_ALIGNMENT | None:

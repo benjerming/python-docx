@@ -68,6 +68,7 @@ class CT_RPr(BaseOxmlElement):
     get_or_add_rFonts: Callable[[], CT_Fonts]
     get_or_add_sz: Callable[[], CT_HpsMeasure]
     get_or_add_vertAlign: Callable[[], CT_VerticalAlignRun]
+    get_or_add_u: Callable[[], CT_Underline]
     _add_rStyle: Callable[..., CT_String]
     _add_u: Callable[[], CT_Underline]
     _remove_color: Callable[[], None]
