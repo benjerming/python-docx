@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator, List, cast
+from typing import IO, TYPE_CHECKING, Iterator, List, cast
 
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_UNDERLINE
@@ -96,6 +96,18 @@ class Paragraph(StoryChild):
     ) -> CT_Pict:
         run = self.add_run()
         return run.add_fill_shape(rect, color, opacity)
+
+    def add_picture_anchor(
+        self,
+        image_path_or_stream: str | IO[bytes],
+        left: Length,
+        top: Length,
+        width: Length | None = None,
+        height: Length | None = None,
+        behind_doc: bool = False,
+    ):
+        run = self.add_run()
+        return run.add_picture_anchor(image_path_or_stream, left, top, width, height, behind_doc)
 
     @property
     def alignment(self) -> WD_PARAGRAPH_ALIGNMENT | None:

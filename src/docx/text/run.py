@@ -105,6 +105,21 @@ class Run(StoryChild):
         pict = self._r.add_shape(shape)
         return pict
 
+    def add_picture_anchor(
+        self,
+        image_path_or_stream: str | IO[bytes],
+        left: Length,
+        top: Length,
+        width: Length | None = None,
+        height: Length | None = None,
+        behind_doc: bool = False,
+    ):
+        anchor = self.part.new_pic_anchor(
+            image_path_or_stream, left, top, width, height, behind_doc
+        )
+        drawing = self._r.add_drawing(anchor)
+        return Drawing(drawing, self)
+
     def add_tab(self) -> None:
         """Add a ``<w:tab/>`` element at the end of the run, which Word interprets as a
         tab character."""

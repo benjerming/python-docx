@@ -6,7 +6,7 @@ from typing import IO, TYPE_CHECKING, Tuple, cast
 
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.part import XmlPart
-from docx.oxml.shape import CT_Inline
+from docx.oxml.shape import CT_Anchor, CT_Inline, CT_Picture
 from docx.shared import Length, lazyproperty
 
 if TYPE_CHECKING:
@@ -72,6 +72,21 @@ class StoryPart(XmlPart):
         cx, cy = image.scaled_dimensions(width, height)
         shape_id, filename = self.next_id, image.filename
         return CT_Inline.new_pic_inline(shape_id, rId, filename, cx, cy)
+
+    def new_pic_anchor(
+        self,
+        image_descriptor: str | IO[bytes],
+        left: Length,
+        top: Length,
+        width: Length | None = None,
+        height: Length | None = None,
+        behind_doc: bool = False,
+    ) -> CT_Anchor:
+        rId, image = self.get_or_add_image(image_descriptor)
+        cx, cy = image.scaled_dimensions(width, height)
+        pic = CT_Picture.new(0, image.filename, rId, cx, cy)
+        anchor = CT_Anchor.new_pic_anchor(pic, left, top, cx, cy, behind_doc)
+        return anchor
 
     @property
     def next_id(self) -> int:

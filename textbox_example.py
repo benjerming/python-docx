@@ -6,7 +6,10 @@
 演示如何使用扩展的文本框功能来创建和操作文本框内容。
 """
 
+from io import BytesIO
 from pathlib import Path
+
+import requests
 
 from docx import Document
 from docx.shared import Pt, RGBColor
@@ -115,6 +118,11 @@ def main():
     )
 
     paragraph.add_hyperlink(text="百度", url="https://www.baidu.com", underline=True)
+
+    image = requests.get("https://www.baidu.com/img/PCtm_d9c8750bed0b3c7d089fa7d55720d6cf.png")
+    paragraph.add_picture_anchor(
+        image_path_or_stream=BytesIO(image.content), left=Pt(20), top=Pt(300), behind_doc=True
+    )
 
     filepaths = [
         Path("C:/Users/atlas/Desktop/watchdoc/examples/textbox_example.docx"),

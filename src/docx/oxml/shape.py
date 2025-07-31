@@ -44,7 +44,7 @@ class CT_Anchor(BaseOxmlElement):
     distR: int = RequiredAttribute("distR", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
     simplePos: str = RequiredAttribute("simplePos", XsdString)  # pyright: ignore[reportAssignmentType]
     relativeHeight: int = RequiredAttribute("relativeHeight", ST_Coordinate)  # pyright: ignore[reportAssignmentType]
-    behindDoc: str = RequiredAttribute("behindDoc", XsdString)  # pyright: ignore[reportAssignmentType]
+    behindDoc: int = RequiredAttribute("behindDoc", XsdInt)  # pyright: ignore[reportAssignmentType]
     locked: str = RequiredAttribute("locked", XsdString)  # pyright: ignore[reportAssignmentType]
     layoutInCell: str = RequiredAttribute("layoutInCell", XsdString)  # pyright: ignore[reportAssignmentType]
     allowOverlap: str = RequiredAttribute("allowOverlap", XsdString)  # pyright: ignore[reportAssignmentType]
@@ -81,12 +81,27 @@ class CT_Anchor(BaseOxmlElement):
         return anchor
 
     @classmethod
+    def new_pic_anchor(
+        cls,
+        pic: CT_Picture,
+        left: Length,
+        top: Length,
+        width: Length,
+        height: Length,
+        behind_doc: bool = False,
+    ) -> CT_Anchor:
+        anchor = cls.new(pos_x=left, pos_y=top, cx=width, cy=height, behind_doc=behind_doc)
+        anchor.graphic.graphicData._insert_pic(pic)  # pyright: ignore[reportPrivateUsage]
+        return anchor
+
+    @classmethod
     def new(
         cls,
         pos_x: Length | None = None,
         pos_y: Length | None = None,
         cx: Length | None = None,
         cy: Length | None = None,
+        behind_doc: bool = False,
     ) -> CT_Anchor:
         """Create a new anchor element."""
         anchor = cast(CT_Anchor, parse_xml(cls._anchor_xml()))
@@ -98,7 +113,7 @@ class CT_Anchor(BaseOxmlElement):
         anchor.distR = 0
         anchor.simplePos = "0"
         anchor.relativeHeight = 0
-        anchor.behindDoc = "0"
+        anchor.behindDoc = int(behind_doc)
         anchor.locked = "0"
         anchor.layoutInCell = "1"
         anchor.allowOverlap = "1"
