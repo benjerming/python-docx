@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, Iterator, List, cast
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_UNDERLINE
 from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.oxml.shape import CT_Pict
 from docx.oxml.text.run import CT_R
-from docx.shared import StoryChild
+from docx.shared import Length, RGBColor, StoryChild
 from docx.styles.style import ParagraphStyle
 from docx.text.hyperlink import Hyperlink
 from docx.text.pagebreak import RenderedPageBreak
@@ -65,6 +66,36 @@ class Paragraph(StoryChild):
             r_id = self.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
             hyperlink.rId = r_id
         return Hyperlink(hyperlink, self)
+
+    def add_textbox(
+        self,
+        left: Length | None = None,
+        top: Length | None = None,
+        width: Length | None = None,
+        height: Length | None = None,
+    ):
+        run = self.add_run()
+        return run.add_textbox(left, top, width, height)
+
+    def add_stroke_shape(
+        self,
+        start: tuple[Length, Length],
+        end: tuple[Length, Length],
+        linewidth: Length,
+        color: RGBColor,
+        opacity: float | None = None,
+    ) -> CT_Pict:
+        run = self.add_run()
+        return run.add_stroke_shape(start, end, linewidth, color, opacity)
+
+    def add_fill_shape(
+        self,
+        rect: tuple[Length, Length, Length, Length],
+        color: RGBColor,
+        opacity: float | None = None,
+    ) -> CT_Pict:
+        run = self.add_run()
+        return run.add_fill_shape(rect, color, opacity)
 
     @property
     def alignment(self) -> WD_PARAGRAPH_ALIGNMENT | None:

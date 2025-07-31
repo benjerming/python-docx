@@ -122,10 +122,10 @@ class Run(StoryChild):
 
     def add_textbox(
         self,
-        left: Length,
-        top: Length,
-        width: Length,
-        height: Length,
+        left: Length | None = None,
+        top: Length | None = None,
+        width: Length | None = None,
+        height: Length | None = None,
     ):
         """创建现代DrawingML格式的文本框。
 
@@ -140,17 +140,10 @@ class Run(StoryChild):
             w:drawing元素，已添加到run中
         """
 
-        wsp = CT_Wsp.new(left, top, width, height)
-        anchor = self._new_textbox_anchor(left, top, width, height, wsp)
+        wsp = CT_Wsp.new(x=left, y=top, cx=width, cy=height)
+        anchor = CT_Anchor.new_textbox_anchor(wsp, left=left, top=top, width=width, height=height)
         self._r.add_drawing(anchor)
-        return Textbox(wsp, self)
-
-    def _new_textbox_anchor(
-        self, left: Length, top: Length, width: Length, height: Length, wsp: CT_Wsp
-    ) -> CT_Anchor:
-        anchor = CT_Anchor.new(left, top, width, height)
-        anchor.graphic.graphicData._insert_wsp(wsp)  # pyright: ignore[reportPrivateUsage]
-        return anchor
+        return Textbox(wsp, self, anchor)
 
     @property
     def bold(self) -> bool | None:

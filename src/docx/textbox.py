@@ -7,6 +7,7 @@ from docx.shared import Length, RGBColor, StoryChild
 from docx.text.paragraph import ParagraphStyle
 
 if TYPE_CHECKING:
+    from docx.oxml.shape import CT_Anchor
     from docx.shared import t
     from docx.text.paragraph import Paragraph
 
@@ -14,9 +15,10 @@ if TYPE_CHECKING:
 class Textbox(StoryChild):
     """Proxy for a DrawingML textbox element, providing access to textbox properties and content."""
 
-    def __init__(self, wsp: CT_Wsp, parent: t.ProvidesStoryPart):
+    def __init__(self, wsp: CT_Wsp, parent: t.ProvidesStoryPart, anchor: CT_Anchor):
         super().__init__(parent)
         self._wsp = wsp
+        self._anchor = anchor
 
     @property
     def paragraphs(self) -> list[Paragraph]:

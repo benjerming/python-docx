@@ -17,7 +17,7 @@ def main():
 
     paragraph = doc.add_paragraph("文本框功能演示：")
 
-    textbox = paragraph.add_run().add_textbox(
+    textbox = paragraph.add_textbox(
         left=Pt(0),
         top=Pt(0),
         width=Pt(300),
@@ -43,7 +43,7 @@ def main():
     for i, para in enumerate(textbox.paragraphs, 1):
         print(f"  {i}. {para.text}")
 
-    textbox2 = paragraph.add_run().add_textbox(
+    textbox2 = paragraph.add_textbox(
         left=Pt(300),
         top=Pt(300),
         width=Pt(600),
@@ -59,7 +59,7 @@ def main():
             run.font.size = Pt(12)
             run.font.color.rgb = RGBColor(0, 0, 255)
 
-    textbox3 = paragraph.add_run().add_textbox(
+    textbox3 = paragraph.add_textbox(
         left=Pt(100),
         top=Pt(600),
         width=Pt(300),
@@ -71,45 +71,44 @@ def main():
     textbox3.alpha = 0.1
     print(f"设置文本框填充颜色为{textbox3.fill}，透明度为{textbox3.alpha}")
 
-
     # 矩形上边框
-    paragraph.add_run().add_stroke_shape(
+    paragraph.add_stroke_shape(
         start=(Pt(100), Pt(610)),
-        end = (Pt(400), Pt(610)),
+        end=(Pt(400), Pt(610)),
         linewidth=Pt(1),
         color=RGBColor(255, 0, 0),
         opacity=0.8,
     )
 
     # 矩形左边框
-    paragraph.add_run().add_stroke_shape(
+    paragraph.add_stroke_shape(
         start=(Pt(100), Pt(610)),
-        end = (Pt(100), Pt(640)),
+        end=(Pt(100), Pt(640)),
         linewidth=Pt(1),
         color=RGBColor(0, 255, 0),
         opacity=0.8,
     )
 
     # 矩形下边框
-    paragraph.add_run().add_stroke_shape(
+    paragraph.add_stroke_shape(
         start=(Pt(100), Pt(640)),
-        end = (Pt(400), Pt(640)),
+        end=(Pt(400), Pt(640)),
         linewidth=Pt(1),
         color=RGBColor(0, 0, 255),
         opacity=0.8,
     )
 
     # 矩形右边框
-    paragraph.add_run().add_stroke_shape(
+    paragraph.add_stroke_shape(
         start=(Pt(400), Pt(610)),
-        end = (Pt(400), Pt(640)),
+        end=(Pt(400), Pt(640)),
         linewidth=Pt(1),
         color=RGBColor(0, 0, 0),
         opacity=0.8,
     )
 
     # 矩形填充
-    paragraph.add_run().add_fill_shape(
+    paragraph.add_fill_shape(
         rect=(Pt(100), Pt(610), Pt(400), Pt(640)),
         color=RGBColor(128, 128, 128),
         opacity=0.5,

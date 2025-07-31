@@ -130,16 +130,26 @@ class CT_Wsp(BaseOxmlElement):
     bodyPr: CT_BodyPr = OneAndOnlyOne("wps:bodyPr")  # pyright: ignore[reportAssignmentType]
 
     @classmethod
-    def new(cls, x: Length, y: Length, cx: Length, cy: Length) -> CT_Wsp:
+    def new(
+        cls,
+        x: Length | None = None,
+        y: Length | None = None,
+        cx: Length | None = None,
+        cy: Length | None = None,
+    ) -> CT_Wsp:
         """Create a new word processing shape for textbox."""
         wsp = cast(CT_Wsp, parse_xml(cls._wsp_xml()))
         xfrm = wsp.spPr.get_or_add_xfrm()
         off = xfrm.get_or_add_off()
-        off.x = x
-        off.y = y
+        if x is not None:
+            off.x = x
+        if y is not None:
+            off.y = y
         ext = xfrm.get_or_add_ext()
-        ext.cx = cx
-        ext.cy = cy
+        if cx is not None:
+            ext.cx = cx
+        if cy is not None:
+            ext.cy = cy
 
         return wsp
 

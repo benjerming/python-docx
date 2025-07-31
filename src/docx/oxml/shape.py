@@ -68,7 +68,26 @@ class CT_Anchor(BaseOxmlElement):
     graphic: CT_GraphicalObject = OneAndOnlyOne("a:graphic")  # pyright: ignore[reportAssignmentType]
 
     @classmethod
-    def new(cls, pos_x: Length, pos_y: Length, cx: Length, cy: Length) -> CT_Anchor:
+    def new_textbox_anchor(
+        cls,
+        wsp: CT_Wsp,
+        left: Length | None = None,
+        top: Length | None = None,
+        width: Length | None = None,
+        height: Length | None = None,
+    ) -> CT_Anchor:
+        anchor = cls.new(pos_x=left, pos_y=top, cx=width, cy=height)
+        anchor.graphic.graphicData._insert_wsp(wsp)  # pyright: ignore[reportPrivateUsage]
+        return anchor
+
+    @classmethod
+    def new(
+        cls,
+        pos_x: Length | None = None,
+        pos_y: Length | None = None,
+        cx: Length | None = None,
+        cy: Length | None = None,
+    ) -> CT_Anchor:
         """Create a new anchor element."""
         anchor = cast(CT_Anchor, parse_xml(cls._anchor_xml()))
 
@@ -85,16 +104,22 @@ class CT_Anchor(BaseOxmlElement):
         anchor.allowOverlap = "1"
 
         # Set positions
-        anchor.simPos.x = 0
-        anchor.simPos.y = 0
+        if pos_x is not None:
+            anchor.simPos.x = pos_x
+        if pos_y is not None:
+            anchor.simPos.y = pos_y
         anchor.positionH.relativeFrom = "page"
-        anchor.positionH.posOffset.text = str(pos_x)
+        if pos_x is not None:
+            anchor.positionH.posOffset.text = str(pos_x)
         anchor.positionV.relativeFrom = "page"
-        anchor.positionV.posOffset.text = str(pos_y)
+        if pos_y is not None:
+            anchor.positionV.posOffset.text = str(pos_y)
 
         # Set size
-        anchor.extent.cx = cx
-        anchor.extent.cy = cy
+        if cx is not None:
+            anchor.extent.cx = cx
+        if cy is not None:
+            anchor.extent.cy = cy
 
         # Set effect extent
         anchor.effectExtent.l = 0
@@ -650,11 +675,6 @@ class CT_VShape(BaseOxmlElement):
         self.coordsize = f"{w},{h}"
         self.path = f"m0,0l{w},0l{w},{h}l0,{h}l0,0e"
 
-        print('update_fill_attrs:')
-        print(f'  style: {self.style}')
-        print(f'  coordsize: {self.coordsize}')
-        print(f'  path: {self.path}')
-
     def _update_stroke_attrs(
         self, start: tuple[Length, Length], end: tuple[Length, Length], linewidth: Length
     ):
@@ -688,11 +708,6 @@ class CT_VShape(BaseOxmlElement):
 
         self.coordsize = f"{w},{h}"
         self.path = f"m{x0},{y0}l{x1},{y1}e"
-
-        print('update_stroke_attrs:')
-        print(f'  style: {self.style}')
-        print(f'  coordsize: {self.coordsize}')
-        print(f'  path: {self.path}')
 
 
 class CT_VFill(BaseOxmlElement):
