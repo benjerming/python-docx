@@ -535,3 +535,73 @@ class _Rows(Parented):
     def table(self) -> Table:
         """Reference to the |Table| object this row collection belongs to."""
         return self._parent.table
+
+def _Imp(self: Table, row_idx: int, col_idx: int):
+    col_count = self._column_count
+    cell_idx = col_idx + (row_idx * col_count)
+    # cells: list[_Cell] = []
+    # for tc in self._tbl.iter_tcs():
+    #     for grid_span_idx in range(tc.grid_span):
+    #         if tc.vMerge == ST_Merge.CONTINUE:
+    #             cells.append(cells[-col_count])
+    #         elif grid_span_idx > 0:
+    #             cells.append(cells[-1])
+    #         else:
+    #             cells.append(_Cell(tc, self))
+    # return cells
+
+    # 当前单元格距离第一个单元格长度
+    i = 0
+    # 当前行索引
+    r = 0
+    # 当前列索引
+    c = 0
+    # 用于保存当前单元格左侧最近的有效tc
+    lefttc = None
+    # 用于保存当前单元格上方最近的有效tc
+    linetc: list[CT_Tc | None] = [None] * col_count
+
+    # print(f'{row_idx=},{col_idx=} {cell_idx=} {col_count=} {len(self._tbl.tr_lst)=}')
+    for tc in self._tbl.iter_tcs():
+        for grid_span_idx in range(tc.grid_span):
+            if tc.vMerge == ST_Merge.CONTINUE:
+                linetc[c] = tc
+                # print(f'|', end='')
+                pass
+            elif grid_span_idx > 0:
+                # print(f'-', end='')
+                # 这是从左侧合并的单元格，不更新lefttc
+                pass
+            else:
+                # 当前单元格是当前列最后一个有效tc
+                linetc[c] = tc
+                # 当前单元格是当前行最后一个有效tc
+                lefttc = tc
+                # print(f'*', end='')
+
+            if i == cell_idx:
+                # print()
+                if tc.vMerge == ST_Merge.CONTINUE:
+                    if linetc[col_idx] is None:
+                        assert linetc[col_idx] is not None, f'{linetc=} {row_idx=},{col_idx=} {i=} None'
+                    return _Cell(linetc[col_idx], self)
+                elif grid_span_idx > 0:
+                    if lefttc is None:
+                        assert lefttc is not None, f'{lefttc=} {row_idx=},{col_idx=} {i=} None'
+                    return _Cell(lefttc, self)
+                if tc is None:
+                    assert tc is not None, f'{tc=} {row_idx=},{col_idx=} {i=} None'
+                return _Cell(tc, self)
+
+            if c + 1 >= col_count:
+                c = 0
+                r += 1
+                # print()
+            else:
+                c += 1
+
+            i += 1
+
+    raise IndexError(f"Cell index({row_idx},{col_idx}) out of range")
+
+Table.cell = _Imp
